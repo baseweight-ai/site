@@ -1,6 +1,6 @@
 (function () {
   const CAL = 'https://cal.com/baseweight/intro';
-  const SERVICE = 'https://baseweight-service.fly.dev';
+  const SERVICE = 'https://api.baseweight.co';
   const LINKS = [
     { href: '/', label: 'Home' },
     // Also current on the example pages, since the link goes to the section that lists them.

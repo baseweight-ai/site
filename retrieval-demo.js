@@ -5,7 +5,7 @@
 // attribution is in place before any rung output. Model output enters the page
 // as text; a citation's link is built from its url alone.
 (function () {
-  const API = 'https://baseweight-service.fly.dev';
+  const API = 'https://api.baseweight.co';
   // Rung.name in the deployed openapi.json, in the order the service answers
   // (brief §3). A comparison comes back whole, so every rung is outstanding
   // until it does.

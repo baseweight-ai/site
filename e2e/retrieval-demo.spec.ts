@@ -10,7 +10,7 @@ import path from "path";
 import { SITE_ROOT, expectSectionOrder } from "./copy-text";
 
 const COMPONENT = path.join(SITE_ROOT, "retrieval-demo.js");
-const SERVICE = "https://baseweight-service.fly.dev";
+const SERVICE = "https://api.baseweight.co";
 // Synthetic, in the deployed openapi.json's shapes. e2e/ is publicly served,
 // so the file carries no corpus text.
 const FIXTURE = fs.readFileSync(path.join(__dirname, "fixtures/retrieval-demo.json"), "utf-8");

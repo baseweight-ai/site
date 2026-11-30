@@ -225,7 +225,7 @@ test("retired paths still redirect", () => {
 // so it is read from vercel.json. The Retrieval page calls the service from the
 // browser (INTEGRATION-BRIEF.md §5), so connect-src names the service's origin.
 
-const SERVICE_ORIGIN = "https://baseweight-service.fly.dev";
+const SERVICE_ORIGIN = "https://api.baseweight.co";
 
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };
 
