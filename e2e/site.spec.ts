@@ -279,11 +279,12 @@ test("the site policy lets page script call the service and refuses other origin
 });
 
 // The Retrieval page's own rule (brief §5b): the site policy repeated, with
-// img-src narrowed to this site and the service, so a rendering mistake still
-// loads no image from elsewhere. Repeated whole, it covers the page whether
-// Vercel sends both policies or only the page's, and it comes after the site
-// rule, so it is the last rule that matches the page.
-test("the Retrieval page's policy is the site policy with img-src narrowed to the site and the service", () => {
+// img-src narrowed to this site, data: and the service, so a rendering mistake
+// still loads no image from elsewhere. data: names no origin, so it fetches
+// nothing; it lets the page's grain, an inline SVG, load. Repeated whole, the
+// rule covers the page whether Vercel sends both policies or only the page's,
+// and it comes after the site rule, so it is the last rule that matches the page.
+test("the Retrieval page's policy is the site policy with img-src narrowed to the site, data: and the service", () => {
   const vercel = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, "vercel.json"), "utf-8"));
   const rules = vercel.headers as HeaderRule[];
   const pages = rules.filter((r) => r.source === "/retrieval");
@@ -292,10 +293,36 @@ test("the Retrieval page's policy is the site policy with img-src narrowed to th
   expect(pages[0].headers).toEqual([
     {
       key: "Content-Security-Policy",
-      value: sitePolicy().replace(/img-src [^;]*/, `img-src 'self' ${SERVICE_ORIGIN}`),
+      value: sitePolicy().replace(/img-src [^;]*/, `img-src 'self' data: ${SERVICE_ORIGIN}`),
     },
   ]);
   expect(sitePolicy(), "every other page keeps its images").toContain("img-src 'self' data: https:");
+});
+
+test("the Retrieval page's policy loads its grain and refuses an image from elsewhere", async ({ page }) => {
+  const vercel = JSON.parse(fs.readFileSync(path.join(SITE_ROOT, "vercel.json"), "utf-8"));
+  const policy = (vercel.headers as HeaderRule[]).find((r) => r.source === "/retrieval")!.headers[0].value;
+  // Listening before the page parses, since the grain loads with the first paint.
+  await page.addInitScript(() => {
+    const seen: string[][] = ((window as any).violations = []);
+    document.addEventListener("securitypolicyviolation", (e) => seen.push([e.effectiveDirective, e.blockedURI]));
+  });
+  await page.route("**/retrieval.html", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), "content-security-policy": policy },
+    });
+  });
+  const elsewhere = "https://elsewhere.fly.dev";
+  for (const origin of [SERVICE_ORIGIN, elsewhere]) {
+    await page.route(`${origin}/**`, (route) => route.abort());
+  }
+  await page.goto("/retrieval.html");
+  await page.evaluate((src) => { new Image().src = src; }, `${elsewhere}/image.png`);
+  await expect
+    .poll(() => page.evaluate(() => (window as any).violations))
+    .toEqual([["img-src", `${elsewhere}/image.png`]]);
 });
 
 // ── Waking the service ──────────────────────────────────────────────────────
